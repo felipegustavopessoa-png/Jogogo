@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NightShow</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@300;500;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a12;
+    color: #fff;
+    font-family: 'Roboto', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #game-container {
+    position: relative;
+    width: 1000px;
+    height: 700px;
+    background: #05050a;
+    border-radius: 12px;
+    box-shadow: 0 0 60px rgba(120, 40, 255, 0.4);
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    background: transparent;
+  }
+
+  /* Menus */
+  .menu {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #0a0618 0%, #12082a 40%, #0a0618 100%);
+    z-index: 20;
+    padding: 20px;
+  }
+
+  .menu.hidden { display: none; }
+
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 72px;
+    font-weight: 900;
+    background: linear-gradient(90deg, #ff2d95, #7b2cff, #00f0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 40px rgba(123, 44, 255, 0.6);
+    margin-bottom: 8px;
+    letter-spacing: 4px;
+  }
+
+  .subtitle {
+    color: #aaa;
+    margin-bottom: 40px;
+    font-size: 16px;
+    letter-spacing: 3px;
+  }
+
+  .btn {
+    background: linear-gradient(90deg, #7b2cff, #ff2d95);
+    border: none;
+    color: white;
+    padding: 14px 40px;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 50px;
+    cursor: pointer;
+    margin: 10px;
+    transition: all 0.2s;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1px;
+  }
+
+  .btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 25px rgba(123, 44, 255, 0.7);
+  }
+
+  .btn.secondary {
+    background: transparent;
+    border: 2px solid #7b2cff;
+  }
+
+  .select-grid {
+    display: flex;
+    gap: 20px;
+    margin: 20px 0 30px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .card {
+    background: rgba(30, 15, 60, 0.8);
+    border: 2px solid #444;
+    border-radius: 16px;
+    padding: 16px;
+    width: 180px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .card:hover, .card.selected {
+    border-color: #7b2cff;
+    box-shadow: 0 0 20px rgba(123, 44, 255, 0.5);
+    transform: translateY(-4px);
+  }
+
+  .card h3 {
+    font-family: 'Orbitron', sans-serif;
+    margin: 10px 0 4px;
+    font-size: 16px;
+  }
+
+  .card p {
+    font-size: 12px;
+    color: #aaa;
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 15px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 10;
+    pointer-events: none;
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .score-box, .acc-box, .combo-box {
+    background: rgba(0,0,0,0.55);
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(123,44,255,0.4);
+  }
+
+  .score-box { font-size: 28px; color: #00f0ff; }
+  .acc-box { font-size: 18px; color: #ffcc00; }
+  .combo-box { font-size: 22px; color: #ff2d95; }
+
+  #song-title {
+    position: absolute;
+    top: 70px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    color: #ccc;
+    z-index: 10;
+    text-shadow: 0 0 10px #000;
+  }
+
+  /* Results */
+  #results {
+    position: absolute;
+    inset: 0;
+    background: rgba(5,5,15,0.92);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+  }
+
+  #results h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 48px;
+    margin-bottom: 20px;
+    background: linear-gradient(90deg, #00f0ff, #7b2cff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .result-stat {
+    font-size: 24px;
+    margin: 8px 0;
+  }
+
+  /* Instructions */
+  .keys-help {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 13px;
+    color: #888;
+    z-index: 10;
+  }
+
+  .fret-key {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    border-radius: 6px;
+    margin: 0 4px;
+    font-weight: bold;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="gameCanvas" width="1000" height="700"></canvas>
+
+  <!-- Main Menu -->
+  <div id="mainMenu" class="menu">
+    <div class="logo">NIGHTSHOW</div>
+    <div class="subtitle">LIVE RHYTHM EXPERIENCE</div>
+    <button class="btn" onclick="showGuitarSelect()">JOGAR</button>
+    <button class="btn secondary" onclick="showHowTo()">COMO JOGAR</button>
+  </div>
+
+  <!-- Guitar Select -->
+  <div id="guitarMenu" class="menu hidden">
+    <h2 style="font-family:'Orbitron';margin-bottom:10px;font-size:28px;">ESCOLHA SUA GUITARRA</h2>
+    <div class="select-grid" id="guitarGrid"></div>
+    <button class="btn" onclick="showSongSelect()">CONTINUAR</button>
+    <button class="btn secondary" onclick="backToMain()">VOLTAR</button>
+  </div>
+
+  <!-- Song Select -->
+  <div id="songMenu" class="menu hidden">
+    <h2 style="font-family:'Orbitron';margin-bottom:10px;font-size:28px;">ESCOLHA A MÚSICA</h2>
+    <div class="select-grid" id="songGrid"></div>
+    <button class="btn" onclick="startGame()">COMEÇAR SHOW</button>
+    <button class="btn secondary" onclick="showGuitarSelect()">VOLTAR</button>
+  </div>
+
+  <!-- How to -->
+  <div id="howToMenu" class="menu hidden">
+    <h2 style="font-family:'Orbitron';margin-bottom:20px;">COMO JOGAR</h2>
+    <div style="max-width:600px;text-align:left;line-height:1.7;font-size:16px;color:#ddd;">
+      <p>• Use as teclas <b>A S D F G</b> (ou 1 2 3 4 5) para as 5 cordas.</p>
+      <p>• Acerte as notas quando elas chegarem na linha de impacto.</p>
+      <p>• Quanto mais preciso, maior a pontuação e o multiplicador.</p>
+      <p>• Erros quebram o combo. Mantenha a precisão alta!</p>
+      <p>• Cada acerto mostra a palheta animada.</p>
+      <p style="margin-top:15px;color:#aaa;">Músicas 100% originais geradas em tempo real (sem copyright).</p>
+    </div>
+    <button class="btn" style="margin-top:30px;" onclick="backToMain()">VOLTAR</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" style="display:none;">
+    <div class="score-box">0</div>
+    <div class="combo-box">x1</div>
+    <div class="acc-box">100%</div>
+  </div>
+  <div id="song-title" style="display:none;"></div>
+
+  <!-- Results -->
+  <div id="results">
+    <h2>SHOW ENCERRADO</h2>
+    <div class="result-stat" id="finalScore">Pontuação: 0</div>
+    <div class="result-stat" id="finalAcc">Precisão: 100%</div>
+    <div class="result-stat" id="finalCombo">Maior Combo: 0</div>
+    <div class="result-stat" id="finalHits">Acertos: 0 / 0</div>
+    <button class="btn" style="margin-top:30px;" onclick="backToMain()">MENU PRINCIPAL</button>
+    <button class="btn secondary" onclick="restartSong()">TOCAR DE NOVO</button>
+  </div>
+
+  <div class="keys-help" id="keysHelp" style="display:none;">
+    <span class="fret-key" style="background:#00ff66;color:#000;">A</span>
+    <span class="fret-key" style="background:#ff3333;color:#fff;">S</span>
+    <span class="fret-key" style="background:#ffcc00;color:#000;">D</span>
+    <span class="fret-key" style="background:#3399ff;color:#fff;">F</span>
+    <span class="fret-key" style="background:#ff66ff;color:#000;">G</span>
+  </div>
+</div>
+
+<script>
+// ====================== CONFIG & DATA ======================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const FRET_COLORS = ['#00ff66', '#ff3333', '#ffcc00', '#3399ff', '#ff66ff'];
+const FRET_KEYS = ['a','s','d','f','g','1','2','3','4','5'];
+const HIT_LINE_Y = 580;
+const NOTE_SPEED = 280; // pixels per second
+const HIGHWAY_WIDTH = 420;
+const HIGHWAY_X = (1000 - HIGHWAY_WIDTH) / 2;
+
+let selectedGuitar = 0;
+let selectedSong = 0;
+let gameState = 'menu'; // menu | playing | results
+let audioCtx = null;
+
+// Guitars (visual styles)
+const guitars = [
+  {
+    name: "Les Paul Classic",
+    bodyColor: "#8B0000",
+    neckColor: "#2a1a0a",
+    hardware: "#c0a060",
+    style: "lespaul"
+  },
+  {
+    name: "Dean ML",
+    bodyColor: "#1a1a1a",
+    neckColor: "#111",
+    hardware: "#888",
+    style: "dean"
+  },
+  {
+    name: "Flying V Night",
+    bodyColor: "#0a1a2a",
+    neckColor: "#0d1520",
+    hardware: "#00ccff",
+    style: "v"
+  },
+  {
+    name: "Explorer Stage",
+    bodyColor: "#2a0a0a",
+    neckColor: "#1a0808",
+    hardware: "#ff6600",
+    style: "explorer"
+  }
+];
+
+// Original songs (note charts + simple multi-track feel)
+// time in seconds, fret 0-4, duration
+const songs = [
+  {
+    name: "Neon Pulse",
+    bpm: 128,
+    duration: 45,
+    notes: generateSong([
+      [0.5,0],[0.75,1],[1.0,2],[1.25,3],[1.5,4],
+      [2.0,2],[2.25,1],[2.5,0],[2.75,1],[3.0,2],
+      [3.5,4],[3.75,3],[4.0,2],[4.25,1],[4.5,0],
+      [5.0,0,1],[5.25,1],[5.5,2],[5.75,3],[6.0,4],
+      [6.5,2],[7.0,0],[7.25,1],[7.5,2],[7.75,3],[8.0,4],
+      [8.5,4],[8.75,3],[9.0,2],[9.25,1],[9.5,0],
+      [10.0,1],[10.25,2],[10.5,3],[10.75,2],[11.0,1],
+      [11.5,0],[12.0,4],[12.25,3],[12.5,2],[12.75,1],[13.0,0],
+      [13.5,2],[14.0,0,1],[14.5,4],[15.0,2],[15.5,1],[16.0,0],
+      [16.5,3],[17.0,2],[17.5,1],[18.0,0],[18.5,4],
+      [19.0,2],[19.5,0],[20.0,1],[20.5,2],[21.0,3],[21.5,4],
+      [22.0,2],[22.5,0],[23.0,1],[23.5,2],[24.0,3],
+      [24.5,4],[25.0,3],[25.5,2],[26.0,1],[26.5,0],
+      [27.0,2],[27.5,4],[28.0,0],[28.5,1],[29.0,2],[29.5,3],
+      [30.0,4],[30.5,2],[31.0,0],[31.5,1],[32.0,2],
+      [32.5,3],[33.0,4],[33.5,2],[34.0,0],[34.5,4],
+      [35.0,1],[35.5,2],[36.0,3],[36.5,4],[37.0,2],
+      [37.5,0],[38.0,1],[38.5,2],[39.0,3],[39.5,4],
+      [40.0,2],[40.5,0],[41.0,4],[41.5,2],[42.0,0]
+    ])
+  },
+  {
+    name: "Stage Fury",
+    bpm: 140,
+    duration: 40,
+    notes: generateSong([
+      [0.4,0],[0.6,0],[0.8,1],[1.0,1],[1.2,2],[1.4,2],
+      [1.8,4],[2.0,3],[2.2,2],[2.4,1],[2.6,0],
+      [3.0,0,1],[3.3,2],[3.6,4],[3.9,2],[4.2,0],
+      [4.6,1],[4.8,2],[5.0,3],[5.2,4],[5.4,3],[5.6,2],
+      [6.0,0],[6.3,1],[6.6,2],[6.9,3],[7.2,4],
+      [7.6,4],[7.8,3],[8.0,2],[8.2,1],[8.4,0],
+      [8.8,2],[9.1,0],[9.4,4],[9.7,2],[10.0,0],
+      [10.4,1],[10.7,2],[11.0,3],[11.3,4],[11.6,2],
+      [12.0,0],[12.4,1],[12.8,2],[13.2,3],[13.6,4],
+      [14.0,2],[14.4,0],[14.8,4],[15.2,2],[15.6,0],
+      [16.0,1],[16.3,2],[16.6,3],[16.9,4],[17.2,3],
+      [17.6,2],[18.0,1],[18.4,0],[18.8,2],[19.2,4],
+      [19.6,0],[20.0,1],[20.4,2],[20.8,3],[21.2,4],
+      [21.6,2],[22.0,0],[22.4,4],[22.8,2],[23.2,0],
+      [23.6,1],[24.0,2],[24.4,3],[24.8,4],[25.2,2],
+      [25.6,0],[26.0,1],[26.4,2],[26.8,3],[27.2,4],
+      [27.6,2],[28.0,0],[28.4,4],[28.8,2],[29.2,0],
+      [29.6,1],[30.0,2],[30.4,3],[30.8,4],[31.2,2],
+      [31.6,0],[32.0,4],[32.4,2],[32.8,0],[33.2,1],
+      [33.6,2],[34.0,3],[34.4,4],[34.8,2],[35.2,0]
+    ])
+  },
+  {
+    name: "Midnight Riff",
+    bpm: 110,
+    duration: 50,
+    notes: generateSong([
+      [0.6,2],[1.0,1],[1.4,0],[1.8,1],[2.2,2],
+      [2.8,4],[3.2,3],[3.6,2],[4.0,3],[4.4,4],
+      [5.0,0],[5.4,1],[5.8,2],[6.2,1],[6.6,0],
+      [7.2,2],[7.6,4],[8.0,2],[8.4,0],[8.8,2],
+      [9.4,1],[9.8,2],[10.2,3],[10.6,4],[11.0,3],
+      [11.6,2],[12.0,1],[12.4,0],[12.8,1],[13.2,2],
+      [13.8,4],[14.2,2],[14.6,0],[15.0,2],[15.4,4],
+      [16.0,0],[16.4,1],[16.8,2],[17.2,3],[17.6,4],
+      [18.2,2],[18.6,0],[19.0,1],[19.4,2],[19.8,3],
+      [20.4,4],[20.8,2],[21.2,0],[21.6,4],[22.0,2],
+      [22.6,1],[23.0,2],[23.4,3],[23.8,4],[24.2,2],
+      [24.8,0],[25.2,1],[25.6,2],[26.0,3],[26.4,4],
+      [27.0,2],[27.4,0],[27.8,4],[28.2,2],[28.6,0],
+      [29.2,1],[29.6,2],[30.0,3],[30.4,4],[30.8,2],
+      [31.4,0],[31.8,1],[32.2,2],[32.6,3],[33.0,4],
+      [33.6,2],[34.0,0],[34.4,4],[34.8,2],[35.2,0],
+      [35.8,1],[36.2,2],[36.6,3],[37.0,4],[37.4,2],
+      [38.0,0],[38.4,1],[38.8,2],[39.2,3],[39.6,4],
+      [40.2,2],[40.6,0],[41.0,4],[41.4,2],[41.8,0],
+      [42.4,1],[42.8,2],[43.2,3],[43.6,4],[44.0,2],
+      [44.6,0],[45.0,4],[45.4,2],[45.8,0]
+    ])
+  }
+];
+
+function generateSong(raw) {
+  return raw.map(n => ({
+    time: n[0],
+    fret: n[1],
+    duration: n[2] || 0.18,
+    hit: false,
+    missed: false
+  }));
+}
+
+// Game variables
+let notes = [];
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let hits = 0;
+let totalNotes = 0;
+let startTime = 0;
+let lastTime = 0;
+let pickAnims = [];
+let particles = [];
+let lights = [];
+let pressed = [false,false,false,false,false];
+
+// ====================== AUDIO ======================
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function playTone(fret, duration = 0.18, type = 'sawtooth') {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const freqs = [196, 246.94, 293.66, 349.23, 392]; // G3 A3 D4 F4 G4-ish
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqs[fret], now);
+  filter.type = 'lowpass';
+  filter.frequency.value = 1800;
+
+  gain.gain.setValueAtTime(0.18, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(now);
+  osc.stop(now + duration + 0.05);
+}
+
+function playBass(time) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = 82.41; // E2
+  gain.gain.setValueAtTime(0.12, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + 0.3);
+}
+
+function playDrum(type, time) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  if (type === 'kick') {
+    osc.frequency.setValueAtTime(150, time);
+    osc.frequency.exponentialRampToValueAtTime(40, time + 0.15);
+    gain.gain.setValueAtTime(0.35, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+  } else {
+    osc.type = 'square';
+    osc.frequency.value = 180;
+    gain.gain.setValueAtTime(0.08, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+  }
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + 0.25);
+}
+
+// ====================== DRAWING ======================
+function drawStage(t) {
+  // Dark gradient background
+  const grad = ctx.createLinearGradient(0, 0, 0, 700);
+  grad.addColorStop(0, '#05020f');
+  grad.addColorStop(0.5, '#0c0620');
+  grad.addColorStop(1, '#05020a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1000, 700);
+
+  // Stage floor
+  ctx.fillStyle = '#111018';
+  ctx.beginPath();
+  ctx.moveTo(0, 620);
+  ctx.lineTo(1000, 620);
+  ctx.lineTo(1000, 700);
+  ctx.lineTo(0, 700);
+  ctx.fill();
+
+  // Stage platform
+  ctx.fillStyle = '#1a1428';
+  ctx.fillRect(80, 600, 840, 30);
+  ctx.fillStyle = '#2a1f40';
+  ctx.fillRect(100, 590, 800, 12);
+
+  // Spotlights
+  for (let i = 0; i < 5; i++) {
+    const x = 150 + i * 175;
+    const pulse = 0.4 + 0.3 * Math.sin(t * 2 + i);
+    const spotGrad = ctx.createRadialGradient(x, 80, 10, x, 400, 280);
+    spotGrad.addColorStop(0, `rgba(180,80,255,${0.25 * pulse})`);
+    spotGrad.addColorStop(0.6, `rgba(80,40,180,${0.08 * pulse})`);
+    spotGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = spotGrad;
+    ctx.beginPath();
+    ctx.moveTo(x - 40, 60);
+    ctx.lineTo(x + 40, 60);
+    ctx.lineTo(x + 220, 620);
+    ctx.lineTo(x - 220, 620);
+    ctx.fill();
+  }
+
+  // Crowd silhouettes
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  for (let i = 0; i < 40; i++) {
+    const cx = 30 + (i * 25) % 940;
+    const cy = 640 + Math.sin(i * 1.7) * 8;
+    const h = 25 + (i % 5) * 4;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 10, h, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Amps / monitors side
+  ctx.fillStyle = '#1a1a22';
+  ctx.fillRect(20, 420, 70, 180);
+  ctx.fillRect(910, 420, 70, 180);
+  ctx.fillStyle = '#333';
+  for (let y = 440; y < 580; y += 25) {
+    ctx.fillRect(30, y, 50, 12);
+    ctx.fillRect(920, y, 50, 12);
+  }
+}
+
+function drawHighway() {
+  // Highway base
+  const hwGrad = ctx.createLinearGradient(HIGHWAY_X, 0, HIGHWAY_X + HIGHWAY_WIDTH, 0);
+  hwGrad.addColorStop(0, 'rgba(20,10,40,0.85)');
+  hwGrad.addColorStop(0.5, 'rgba(30,15,55,0.9)');
+  hwGrad.addColorStop(1, 'rgba(20,10,40,0.85)');
+  ctx.fillStyle = hwGrad;
+  ctx.fillRect(HIGHWAY_X, 80, HIGHWAY_WIDTH, 520);
+
+  // Frets lines
+  const fretW = HIGHWAY_WIDTH / 5;
+  for (let i = 0; i <= 5; i++) {
+    ctx.strokeStyle = i === 0 || i === 5 ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(HIGHWAY_X + i * fretW, 80);
+    ctx.lineTo(HIGHWAY_X + i * fretW, 600);
+    ctx.stroke();
+  }
+
+  // Horizontal perspective lines
+  for (let y = 100; y < 580; y += 40) {
+    ctx.strokeStyle = `rgba(255,255,255,${0.04 + (y/600)*0.06})`;
+    ctx.beginPath();
+    ctx.moveTo(HIGHWAY_X, y);
+    ctx.lineTo(HIGHWAY_X + HIGHWAY_WIDTH, y);
+    ctx.stroke();
+  }
+
+  // Hit line
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 4;
+  ctx.shadowColor = '#7b2cff';
+  ctx.shadowBlur = 15;
+  ctx.beginPath();
+  ctx.moveTo(HIGHWAY_X - 10, HIT_LINE_Y);
+  ctx.lineTo(HIGHWAY_X + HIGHWAY_WIDTH + 10, HIT_LINE_Y);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Hit zones (glowing circles)
+  for (let i = 0; i < 5; i++) {
+    const x = HIGHWAY_X + fretW * i + fretW / 2;
+    ctx.beginPath();
+    ctx.arc(x, HIT_LINE_Y, 22, 0, Math.PI * 2);
+    ctx.fillStyle = pressed[i] ? FRET_COLORS[i] : 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    ctx.strokeStyle = FRET_COLORS[i];
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+}
+
+function drawGuitar() {
+  const g = guitars[selectedGuitar];
+  const gx = 820;
+  const gy = 380;
+
+  ctx.save();
+  ctx.translate(gx, gy);
+  ctx.scale(0.85, 0.85);
+
+  // Neck
+  ctx.fillStyle = g.neckColor;
+  ctx.fillRect(-18, -180, 36, 200);
+
+  // Frets on neck
+  ctx.strokeStyle = g.hardware;
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-16, -160 + i * 22);
+    ctx.lineTo(16, -160 + i * 22);
+    ctx.stroke();
+  }
+
+  // Headstock
+  ctx.fillStyle = g.neckColor;
+  if (g.style === 'v' || g.style === 'dean') {
+    ctx.beginPath();
+    ctx.moveTo(-30, -200);
+    ctx.lineTo(0, -240);
+    ctx.lineTo(30, -200);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillRect(-28, -210, 56, 35);
+  }
+
+  // Body
+  ctx.fillStyle = g.bodyColor;
+  if (g.style === 'lespaul') {
+    // Classic single cut
+    ctx.beginPath();
+    ctx.ellipse(0, 40, 70, 95, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-40, -10);
+    ctx.quadraticCurveTo(-90, 20, -70, 90);
+    ctx.quadraticCurveTo(-20, 120, 20, 100);
+    ctx.quadraticCurveTo(80, 90, 70, 30);
+    ctx.quadraticCurveTo(50, -20, 20, -30);
+    ctx.closePath();
+    ctx.fill();
+  } else if (g.style === 'v' || g.style === 'dean') {
+    // Flying V style
+    ctx.beginPath();
+    ctx.moveTo(0, -20);
+    ctx.lineTo(-95, 130);
+    ctx.lineTo(-40, 110);
+    ctx.lineTo(0, 50);
+    ctx.lineTo(40, 110);
+    ctx.lineTo(95, 130);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // Explorer-ish
+    ctx.beginPath();
+    ctx.moveTo(-20, -30);
+    ctx.lineTo(-90, 20);
+    ctx.lineTo(-70, 120);
+    ctx.lineTo(10, 100);
+    ctx.lineTo(80, 130);
+    ctx.lineTo(70, 20);
+    ctx.lineTo(20, -30);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Bridge / pickups
+  ctx.fillStyle = g.hardware;
+  ctx.fillRect(-25, 30, 50, 10);
+  ctx.fillRect(-20, 55, 40, 14);
+  ctx.fillRect(-20, 80, 40, 14);
+
+  // Strings
+  ctx.strokeStyle = 'rgba(220,220,220,0.7)';
+  ctx.lineWidth = 1;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 5, -180);
+    ctx.lineTo(i * 5, 100);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawNote(note, currentTime) {
+  if (note.hit || note.missed) return;
+  const progress = (currentTime - (note.time - 2.0)); // appear 2s before
+  if (progress < 0) return;
+
+  const y = 80 + progress * (NOTE_SPEED * 0.55);
+  if (y > 650) {
+    if (!note.missed && !note.hit) {
+      note.missed = true;
+      combo = 0;
+    }
+    return;
+  }
+
+  const fretW = HIGHWAY_WIDTH / 5;
+  const x = HIGHWAY_X + fretW * note.fret + fretW / 2;
+  const size = 18 + (y / 600) * 10;
+
+  // Note gem
+  ctx.beginPath();
+  ctx.arc(x, y, size, 0, Math.PI * 2);
+  const ng = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, size);
+  ng.addColorStop(0, '#fff');
+  ng.addColorStop(0.3, FRET_COLORS[note.fret]);
+  ng.addColorStop(1, 'rgba(0,0,0,0.4)');
+  ctx.fillStyle = ng;
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawPicks(dt) {
+  for (let i = pickAnims.length - 1; i >= 0; i--) {
+    const p = pickAnims[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      pickAnims.splice(i, 1);
+      continue;
+    }
+    const alpha = p.life / 0.4;
+    ctx.save();
+    ctx.translate(p.x, p.y - (0.4 - p.life) * 80);
+    ctx.rotate(p.rot + (0.4 - p.life) * 4);
+    ctx.globalAlpha = alpha;
+    // Pick shape
+    ctx.fillStyle = '#ffcc66';
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(10, 8);
+    ctx.lineTo(0, 4);
+    ctx.lineTo(-10, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ====================== GAME LOGIC ======================
+function spawnHitEffect(fret) {
+  const fretW = HIGHWAY_WIDTH / 5;
+  const x = HIGHWAY_X + fretW * fret + fretW / 2;
+  pickAnims.push({ x, y: HIT_LINE_Y, life: 0.4, rot: Math.random() * 1 });
+  for (let i = 0; i < 8; i++) {
+    particles.push({
+      x, y: HIT_LINE_Y,
+      vx: (Math.random() - 0.5) * 200,
+      vy: -Math.random() * 150 - 50,
+      life: 0.5 + Math.random() * 0.3,
+      size: 2 + Math.random() * 3,
+      color: FRET_COLORS[fret]
+    });
+  }
+}
+
+function tryHit(fret) {
+  if (gameState !== 'playing') return;
+  const now = (performance.now() - startTime) / 1000;
+  let best = null;
+  let bestDiff = 0.18;
+
+  for (const note of notes) {
+    if (note.hit || note.missed || note.fret !== fret) continue;
+    const diff = Math.abs(note.time - now);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = note;
+    }
+  }
+
+  if (best) {
+    best.hit = true;
+    hits++;
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+
+    // Scoring with precision
+    let points = 100;
+    if (bestDiff < 0.05) points = 300;      // Perfect
+    else if (bestDiff < 0.09) points = 200; // Great
+    else points = 100;                       // Good
+
+    const mult = Math.min(4, 1 + Math.floor(combo / 10));
+    score += points * mult;
+
+    playTone(fret, best.duration);
+    spawnHitEffect(fret);
+  } else {
+    // wrong press - small penalty feel
+    combo = 0;
+  }
+  updateHUD();
+}
+
+function updateHUD() {
+  document.querySelector('.score-box').textContent = score.toLocaleString();
+  document.querySelector('.combo-box').textContent = 'x' + Math.min(4, 1 + Math.floor(combo / 10));
+  const acc = totalNotes > 0 ? Math.round((hits / totalNotes) * 100) : 100;
+  document.querySelector('.acc-box').textContent = acc + '%';
+}
+
+// ====================== MAIN LOOP ======================
+function gameLoop(timestamp) {
+  if (gameState !== 'playing') return;
+
+  const dt = (timestamp - lastTime) / 1000;
+  lastTime = timestamp;
+  const currentTime = (timestamp - startTime) / 1000;
+
+  // Clear & draw
+  drawStage(currentTime);
+  drawHighway();
+  drawGuitar();
+
+  // Notes
+  for (const note of notes) {
+    drawNote(note, currentTime);
+  }
+
+  drawPicks(dt);
+  drawParticles(dt);
+
+  // Auto miss check
+  for (const note of notes) {
+    if (!note.hit && !note.missed && currentTime > note.time + 0.18) {
+      note.missed = true;
+      combo = 0;
+      updateHUD();
+    }
+  }
+
+  // Background drums/bass feel (simple)
+  if (Math.floor(currentTime * 2) !== Math.floor((currentTime - dt) * 2)) {
+    if (Math.random() > 0.4) playDrum('kick', audioCtx ? audioCtx.currentTime : 0);
+  }
+
+  // End of song
+  if (currentTime > songs[selectedSong].duration + 1.5) {
+    endGame();
+    return;
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+// ====================== UI & CONTROL ======================
+function showGuitarSelect() {
+  document.getElementById('mainMenu').classList.add('hidden');
+  document.getElementById('howToMenu').classList.add('hidden');
+  document.getElementById('songMenu').classList.add('hidden');
+  document.getElementById('guitarMenu').classList.remove('hidden');
+  document.getElementById('results').style.display = 'none';
+
+  const grid = document.getElementById('guitarGrid');
+  grid.innerHTML = '';
+  guitars.forEach((g, i) => {
+    const card = document.createElement('div');
+    card.className = 'card' + (i === selectedGuitar ? ' selected' : '');
+    card.innerHTML = `<div style="height:60px;background:${g.bodyColor};border-radius:8px;margin-bottom:8px;border:2px solid ${g.hardware}"></div>
+                      <h3>${g.name}</h3>
+                      <p>${g.style.toUpperCase()}</p>`;
+    card.onclick = () => {
+      selectedGuitar = i;
+      showGuitarSelect();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function showSongSelect() {
+  document.getElementById('guitarMenu').classList.add('hidden');
+  document.getElementById('songMenu').classList.remove('hidden');
+
+  const grid = document.getElementById('songGrid');
+  grid.innerHTML = '';
+  songs.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = 'card' + (i === selectedSong ? ' selected' : '');
+    card.innerHTML = `<h3>${s.name}</h3>
+                      <p>${s.bpm} BPM • ${s.duration}s</p>
+                      <p style="margin-top:6px;color:#7b2cff;">Original</p>`;
+    card.onclick = () => {
+      selectedSong = i;
+      showSongSelect();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function showHowTo() {
+  document.getElementById('mainMenu').classList.add('hidden');
+  document.getElementById('howToMenu').classList.remove('hidden');
+}
+
+function backToMain() {
+  gameState = 'menu';
+  document.getElementById('mainMenu').classList.remove('hidden');
+  document.getElementById('guitarMenu').classList.add('hidden');
+  document.getElementById('songMenu').classList.add('hidden');
+  document.getElementById('howToMenu').classList.add('hidden');
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('song-title').style.display = 'none';
+  document.getElementById('keysHelp').style.display = 'none';
+}
+
+function startGame() {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  document.getElementById('songMenu').classList.add('hidden');
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('song-title').style.display = 'block';
+  document.getElementById('song-title').textContent = songs[selectedSong].name + ' — NightShow';
+  document.getElementById('keysHelp').style.display = 'block';
+
+  // Reset
+  notes = JSON.parse(JSON.stringify(songs[selectedSong].notes));
+  score = 0;
+  combo = 0;
+  maxCombo = 0;
+  hits = 0;
+  totalNotes = notes.length;
+  pickAnims = [];
+  particles = [];
+  pressed = [false,false,false,false,false];
+  updateHUD();
+
+  gameState = 'playing';
+  startTime = performance.now();
+  lastTime = startTime;
+  requestAnimationFrame(gameLoop);
+}
+
+function endGame() {
+  gameState = 'results';
+  document.getElementById('results').style.display = 'flex';
+  document.getElementById('finalScore').textContent = 'Pontuação: ' + score.toLocaleString();
+  document.getElementById('finalAcc').textContent = 'Precisão: ' + (totalNotes ? Math.round(hits / totalNotes * 100) : 0) + '%';
+  document.getElementById('finalCombo').textContent = 'Maior Combo: ' + maxCombo;
+  document.getElementById('finalHits').textContent = `Acertos: ${hits} / ${totalNotes}`;
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('keysHelp').style.display = 'none';
+}
+
+function restartSong() {
+  document.getElementById('results').style.display = 'none';
+  startGame();
+}
+
+// Keyboard
+window.addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  let fret = -1;
+  if (key === 'a' || key === '1') fret = 0;
+  else if (key === 's' || key === '2') fret = 1;
+  else if (key === 'd' || key === '3') fret = 2;
+  else if (key === 'f' || key === '4') fret = 3;
+  else if (key === 'g' || key === '5') fret = 4;
+
+  if (fret >= 0 && !pressed[fret]) {
+    pressed[fret] = true;
+    tryHit(fret);
+  }
+});
+
+window.addEventListener('keyup', e => {
+  const key = e.key.toLowerCase();
+  if (key === 'a' || key === '1') pressed[0] = false;
+  else if (key === 's' || key === '2') pressed[1] = false;
+  else if (key === 'd' || key === '3') pressed[2] = false;
+  else if (key === 'f' || key === '4') pressed[3] = false;
+  else if (key === 'g' || key === '5') pressed[4] = false;
+});
+
+// Initial draw for menu background feel
+function menuDraw() {
+  if (gameState === 'menu') {
+    drawStage(performance.now() / 1000);
+    requestAnimationFrame(menuDraw);
+  }
+}
+menuDraw();
+</script>
+</body>
+</html>
